@@ -45,7 +45,7 @@ async function enter(user) {
   el("logout").hidden = !user;
   if (!user) {
     screen("Информатика", "Тренируйтесь по номерам, решайте пробники и повторяйте задания, в которых ошиблись.",
-      "Войти через Tutor Cabinet", cabinet+"infocode-login/", "Используйте аккаунт, который подключил преподаватель.");
+      "Войти через Tutor Cabinet", cabinet+"infocode-login/?from=infocode", "Используйте аккаунт, который подключил преподаватель.");
     return;
   }
   screen("Проверяем доступ", "Подключаем ваш кабинет…");
@@ -178,4 +178,3 @@ db.auth.onAuthStateChange((event,session) => {
   if (account !== user) setTimeout(()=>{if(account!==user)void enter(user);},0);
 });
 window.addEventListener("pageshow", e=>{if(e.persisted)location.reload()});
-
