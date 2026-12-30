@@ -29,6 +29,21 @@ small{display:block;color:#586c89;margin-top:16px}
 #state{font-weight:600;margin-right:14px;color:#2356c1}
 #frame{flex:1;position:relative;min-height:380px}
 iframe{position:absolute;width:100%;height:100%;border:0}
+/* Когда тренажёр открыт, оставляем его собственную шапку и компактную строку связи. */
+body.training{display:grid;grid-template-columns:1fr auto;grid-template-rows:auto minmax(0,1fr);height:100dvh}
+.training #workspace{display:contents}
+.training header{grid-area:1/2;padding:6px 16px 6px 0;background:transparent;border:0}
+.training .brand{display:none}
+.training .note{grid-area:1/1;align-self:center;text-align:left;padding:8px 16px}
+.training #frame{grid-area:2/1/3/3;min-height:0}
+.training nav{font-size:13px}
+@media(max-width:750px){
+  body.training{grid-template-rows:auto auto minmax(0,1fr)}
+  .training header{grid-area:1/1/2/3;padding:6px 12px;justify-content:flex-end}
+  .training .note{grid-area:2/1/3/3;text-align:center;padding:0 12px 6px}
+  .training #frame{grid-area:3/1/4/3}
+  .training #state{display:inline;margin-right:6px}
+}
 @media(max-width:750px){
 article{grid-template-columns:1fr;max-width:460px}aside{grid-row:1}aside svg{height:170px}
 #action{width:100%;font-size:15px;padding-inline:8px}

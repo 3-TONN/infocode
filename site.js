@@ -5,6 +5,7 @@ const selector = el("student");
 let account, generation = 0, release = () => {};
 
 function reset() {
+  document.body.classList.remove("training");
   generation++;
   release();
   release = () => {};
@@ -161,6 +162,7 @@ async function openBank(user, {sid,path}) {
     frame.src="./engine/index.html";
     el("welcome").hidden=true;
     el("workspace").hidden=false;
+    document.body.classList.add("training");
     el("frame").append(frame);
   } catch {
     if (current()) failure();
