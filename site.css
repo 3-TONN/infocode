@@ -1,0 +1,37 @@
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+:root{font:16px/1.5 "Segoe UI",Arial,sans-serif;color:#142747;background:#f5f8ff}
+body{margin:0;min-height:100dvh;display:flex;flex-direction:column}
+a,button{color:inherit;text-decoration:none;cursor:pointer}
+a:hover,button:hover{color:#2054d5}
+:focus-visible{outline:3px solid #6398ff;outline-offset:4px}
+button,select{font:inherit;background:white;border:1px solid #dae2f3;border-radius:10px;padding:7px 12px;color:inherit}
+header,nav,.brand{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header{background:white;border-bottom:1px solid #dfe6f3;padding:14px max(4%,(100% - 1120px)/2);justify-content:space-between}
+.brand{font-size:21px;font-weight:750;letter-spacing:-.7px;gap:9px}
+nav{font-size:14px;color:#425675}
+select{max-width:210px}
+main{flex:1;display:grid;place-items:center;padding:32px 5% 8vh}
+article{background:white;display:grid;grid-template-columns:1.28fr 1fr;width:min(940px,100%);border:1px solid #dce5f6;border-radius:28px;overflow:hidden;box-shadow:0 20px 70px #263e870d}
+article section{padding:clamp(28px,5vw,62px);align-self:center}
+aside{display:grid;place-items:center;background:linear-gradient(90deg,#cfdeff 1px,transparent 1px),linear-gradient(#cfdeff 1px,transparent 1px),#e9f1ff;background-size:32px 32px}
+aside svg{width:93%}
+.exams{font-size:14px;font-weight:700;color:#255dd8;letter-spacing:.08em}
+.exams span{margin:0 5px}
+h1{font-size:clamp(32px,4vw,48px);margin:14px 0;letter-spacing:-.046em;line-height:1.09}
+p{margin:0 0 28px;color:#4f6381;font-size:17px}
+#action{display:inline-flex;justify-content:center;align-items:center;gap:16px;background:#225ce9;color:white;font-weight:600;border-radius:14px;padding:15px 20px}
+#action:after{content:"→";font-size:21px;line-height:1}
+#action:hover{background:#1543b8}
+small{display:block;color:#586c89;margin-top:16px}
+#workspace{display:flex;flex:1;flex-direction:column}
+.note{font-size:13px;color:#4e6382;padding:8px 4%;text-align:center}
+#state{font-weight:600;margin-right:14px;color:#2356c1}
+#frame{flex:1;position:relative;min-height:380px}
+iframe{position:absolute;width:100%;height:100%;border:0}
+@media(max-width:750px){
+article{grid-template-columns:1fr;max-width:460px}aside{grid-row:1}aside svg{height:170px}
+#action{width:100%;font-size:15px;padding-inline:8px}
+nav{gap:9px;font-size:13px}header{gap:6px;padding-block:10px}.brand{font-size:18px}
+main{padding:22px 4%}.note{font-size:12px}#state{display:block;margin:0}
+}
