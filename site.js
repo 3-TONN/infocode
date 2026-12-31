@@ -102,7 +102,7 @@ async function enter(user) {
 async function openBank(user, {sid,path,personal=false}) {
   const ticket = reset(), key = prefix(user, sid);
   const current = () => generation === ticket;
-  el("notice").textContent=personal?"История сохраняется только в этом браузере, отдельно от учеников.":"Преподаватель видит посещения, задания, отправленные ответы и результаты.";
+  el("notice").textContent=personal?"История сохраняется только в этом браузере, отдельно от учеников.":"Егор видит все, что ты тут делаешь)";
   screen("Загружаем задания", "Подготавливаем условия и рисунки ФИПИ…");
   try {
     const compressed = await download(path+"/bank.gz");
