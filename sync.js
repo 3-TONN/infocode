@@ -1,19 +1,19 @@
 const prefix = (user, sid) => "infocode." + user + "." + sid + ".";
 // События имеют постоянные UUID. Повторная отправка после обрыва связи безопасна.
-async function flush(user, sid, active, focus) {
+async function flush(user, sid, active, focus, store) {
     const sb = db;
     const base = prefix(user, sid) + "event.";
     do {
         if ((await sb.auth.getSession()).data.session?.user.id !== user)
             return false;
-        const keys = Object.keys(localStorage).filter(k => k.startsWith(base)).slice(0, 80);
-        const batch = keys.map(k => JSON.parse(localStorage.getItem(k) || "null")).filter(Boolean);
+        const keys = Object.keys(store).filter(k => k.startsWith(base)).slice(0, 80);
+        const batch = keys.map(k => JSON.parse(store.getItem(k) || "null")).filter(Boolean);
         const { data, error } = await sb.rpc("trainer_record", { student: sid, batch, active, focus_task: focus });
         if (error)
             throw error;
         if (!data)
             return false;
-        keys.forEach(k => localStorage.removeItem(k));
+        keys.forEach(k => store.removeItem(k));
         if (keys.length < 80)
             return true;
     } while (true);
