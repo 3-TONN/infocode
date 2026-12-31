@@ -59,7 +59,7 @@ async function enter(user) {
   el("cabinet").href=cabinet;
   if (!confirmed) {
     screen("Информатика", "Тренируйтесь по номерам, решайте пробники и повторяйте задания, в которых ошиблись.",
-      user?"Подтвердить аккаунт":"Войти через Tutor Cabinet", cabinet+"infocode-login/?from=practice",
+      user?"Подтвердить аккаунт":"Войти через Tutor Cabinet", cabinet+"infocode-login/?v=7536c99",
       user?"В Tutor Cabinet проверьте адрес или смените аккаунт.":"Используйте свой аккаунт Tutor Cabinet.");
     return;
   }
