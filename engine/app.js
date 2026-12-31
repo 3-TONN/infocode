@@ -4,9 +4,10 @@ if(parent===window) document.body.innerHTML='<a href="../">Открыть Инф
 else window.addEventListener("message",function init(event){
  if(event.source!==parent||event.origin!==new URL(location.href).origin||!event.ports[0])return;
  window.removeEventListener("message",init);
- const port=event.ports[0],{tasks,images,snapshot}=event.data;
+ const port=event.ports[0],{tasks,images,snapshot,personal}=event.data;
  for(const t of tasks)if(t.html)t.html=t.html.replace(/src="assets\/([^"]+)"/g,(_,name)=>'src="'+images[name]+'"');
  function log(kind,i){
+  if(personal)return;
   port.postMessage({kind,task:session.items[i].id,mode:session.mode,run:session.run,
    answer:kind==="answer"?session.answers[i]:undefined});
  }
@@ -205,7 +206,7 @@ function dashboard(tab){
  ${historyTab&&legacy.length?`<section class="panel"><h2>Архив прежней базы</h2><p>Часть заданий изменилась или снята. Ответы сохранены без пересчёта и не влияют на статистику.</p>
  ${legacy.map(a=>`<details><summary>${dateText({end:a.end||a.start})} · ${modes[a.mode]||"Попытка"}${a.end?"":" · не завершена"}</summary>
  ${a.ids.map((id,i)=>`<p>${i+1}. ${esc(id)} — ${esc(a.answers[i]||"Пропуск")}</p>`).join("")}</details>`).join("")}</section>`:""}
- <p>Личная история хранится в этом браузере. Ответы передаются преподавателю.</p>`;
+ <p>Личная история хранится в этом браузере. ${personal?"Результаты не попадают в журнал учеников.":"Ответы передаются преподавателю."}</p>`;
  $("#examFilter").value=exam;$("#modeFilter").value=filterMode;
  $("#examFilter").onchange=e=>{exam=e.target.value;dashboard(tab)};
  $("#modeFilter").onchange=e=>{filterMode=e.target.value;dashboard(tab)};
@@ -236,7 +237,7 @@ function feedback(i){
  }
  const right=check(session,t,i).status==="right";
  const values=t.accepted||[t.correctAnswer];
- const text=manual?"Ответ сохранён. Работу проверяет преподаватель.":right?"✓ Верно":"✗ Неверно";
+ const text=manual?(personal?"Оцените работу после завершения.":"Ответ сохранён. Работу проверяет преподаватель."):right?"✓ Верно":"✗ Неверно";
  const label=manual?"Пример решения":values.length>1?"Допустимые ответы":"Правильный ответ";
  return `<div class="feedback verdict ${manual?"":right?"good":"bad"}" role="status" tabindex="-1" data-feedback="${i}">
   <strong>${text}</strong>
@@ -324,6 +325,19 @@ app.onchange=e=>{
  if(el.name==="exam")exam=el.value;
  else if(el.name==="mode")mode=el.value;
  else if(el.id==="number")number=+el.value;
+ else if(personal&&el.hasAttribute("data-score")){
+  const attempt=currentSession();
+  attempt.grades??={};
+  if(el.value==="")delete attempt.grades[el.dataset.score];
+  else attempt.grades[el.dataset.score]=Number(el.value);
+  archive(attempt);
+  if(!viewed)persist();
+  const top=window.scrollY,left=$(".scroll").scrollLeft;
+  results();
+  $(".scroll").scrollLeft=left;
+  window.scrollTo(0,top);
+  return;
+ }
  else return;
  showHome();
  $(el.id?"#"+el.id:`[name="${el.name}"]:checked`).focus({preventScroll:true});
@@ -453,9 +467,15 @@ function report(s=viewed||session){
  const label=oge?"Оценка":"Вторичные баллы";
  const time=duration(Math.floor((s.end-s.start)/1000));
  const note=[s.end===s.deadline?"Время вышло.":"",
- pending?"Предварительный результат. На ручной проверке: "+pending+". После синхронизации ответы доступны преподавателю.":"",
+ pending?"Предварительный результат. На ручной проверке: "+pending+(personal?". Выставьте баллы в таблице ниже.":". После синхронизации ответы доступны преподавателю."):"",
  !full?"В тренировке рассчитываются только первичные баллы.":oge?"Оценки ОГЭ: 0–4 → 2, 5–10 → 3, 11–16 → 4, 17–21 → 5.":"Демонстрационная шкала ЕГЭ: первичные баллы × 100 / 29 с округлением. Ежегодная шкала ФИПИ может отличаться."].filter(Boolean).join(" ");
  return {score,max,mark,label,time,note,rows,pending};
+}
+function selfGrade(attempt,i){
+ const item=attempt.items[i];
+ if(!personal||item.type!=="extended"||!attempt.answers[i].trim())return "";
+ const options=Array.from({length:item.primaryScore+1},(_,n)=>`<option value="${n}" ${attempt.grades?.[i]===n?"selected":""}>${n}</option>`);
+ return `<select data-score="${i}" aria-label="Балл за № ${item.taskNumber}"><option value="">Не оценено</option>${options.join("")}</select>`;
 }
 function results(){
  const session=currentSession();
@@ -465,7 +485,7 @@ function results(){
  <div><strong>${r.mark}</strong><small>${r.label}</small></div><div><strong>${r.time}</strong><small>Время выполнения</small></div></section>
  <p>${r.note}</p>
  <div class="scroll" tabindex="0"><table><thead><tr>${headers.map(h=>"<th>"+h+"</th>").join("")}</tr></thead>
- <tbody>${r.rows.map((row,i)=>`<tr>${row.map((v,j)=>`<td class="${j!==4?"":v.startsWith("✓")?"good":v.startsWith("✗")?"bad":"muted"}">${esc(v)}${j===3&&session.items[i].answerUrl?`<small><a target="_blank" rel="noopener" href="${esc(session.items[i].answerUrl)}">Источник · OpenFIPI ↗</a></small>`:""}</td>`).join("")}</tr>`).join("")}</tbody></table></div>
+ <tbody>${r.rows.map((row,i)=>`<tr>${row.map((v,j)=>`<td class="${j!==4?"":v.startsWith("✓")?"good":v.startsWith("✗")?"bad":"muted"}">${esc(v)}${j===5?selfGrade(session,i):""}${j===3&&session.items[i].answerUrl?`<small><a target="_blank" rel="noopener" href="${esc(session.items[i].answerUrl)}">Источник · OpenFIPI ↗</a></small>`:""}</td>`).join("")}</tr>`).join("")}</tbody></table></div>
  <div class="actions">${viewed?"":button("again","Пройти ещё раз","primary")}${button("history","История")}${button("stats","Статистика")}${summary().errors.length?button("errors","Работа над ошибками"):""}${button("home","На главную")}${button("download","Скачать результат (txt)")}</div>`;
  app.focus();window.scrollTo(0,0);
 }

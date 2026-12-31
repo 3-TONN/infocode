@@ -11,12 +11,12 @@
   <link rel="stylesheet" href="site.css?v=967790d">
   <script defer src="vendor/supabase.js"></script>
   <script defer src="client.js"></script>
-  <script defer src="sync.js"></script><script defer src="site.js?v=967790d"></script>
+  <script defer src="sync.js"></script><script defer src="site.js?v=personal1"></script>
 </head>
 <body>
   <header>
     <a class="brand" href="./"><img src="icon.svg" alt="" width="34" height="34">ИнфоКод</a>
-    <nav><select hidden id="student" aria-label="Ученик"></select><a href="/tutor-cabinet/">Мой кабинет ↗</a><button type="button" hidden id="logout">Выйти</button></nav>
+    <nav><select hidden id="student" aria-label="Ученик"></select><a id="cabinet" href="/tutor-cabinet/">Мой кабинет ↗</a><button type="button" hidden id="logout">Выйти</button></nav>
   </header>
   <main id="welcome">
     <article>
@@ -51,7 +51,7 @@
     </article>
   </main>
   <section id="workspace" hidden>
-    <div class="note"><span id="state" role="status"></span>Преподаватель видит посещения, задания, отправленные ответы и результаты.</div>
+    <div class="note"><span id="state" role="status"></span><span id="notice"></span></div>
     <div id="frame"></div>
   </section>
 </body>

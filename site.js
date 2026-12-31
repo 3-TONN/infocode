@@ -4,6 +4,16 @@ const cabinet = "/tutor-cabinet/";
 const selector = el("student");
 let account, generation = 0, release = () => {};
 
+// Подтверждение в кабинете используется один раз в той же вкладке.
+// Разрешение на доступ к материалам независимо проверяется на сервере.
+let approval;
+try {
+  const raw=sessionStorage.getItem("infocode.confirm");
+  sessionStorage.removeItem("infocode.confirm");
+  if(new URLSearchParams(location.search).get("confirmed")==="1") approval=JSON.parse(raw);
+} catch { approval=null; }
+if(location.search) history.replaceState(null,"",location.pathname);
+
 function reset() {
   document.body.classList.remove("training");
   generation++;
@@ -43,9 +53,14 @@ async function enter(user) {
   selector.hidden = true;
   selector.replaceChildren();
   el("logout").hidden = !user;
-  if (!user) {
+  const confirmed=user && approval?.user===user && Date.now()>=approval.at && Date.now()-approval.at<60000;
+  approval=null;
+  el("cabinet").textContent="Мой кабинет ↗";
+  el("cabinet").href=cabinet;
+  if (!confirmed) {
     screen("Информатика", "Тренируйтесь по номерам, решайте пробники и повторяйте задания, в которых ошиблись.",
-      "Войти через Tutor Cabinet", cabinet+"infocode-login/?from=infocode", "Используйте аккаунт, который подключил преподаватель.");
+      user?"Подтвердить аккаунт":"Войти через Tutor Cabinet", cabinet+"infocode-login/?from=practice",
+      user?"В Tutor Cabinet проверьте адрес или смените аккаунт.":"Используйте свой аккаунт Tutor Cabinet.");
     return;
   }
   screen("Проверяем доступ", "Подключаем ваш кабинет…");
@@ -53,8 +68,15 @@ async function enter(user) {
     const role = await rpc("my_role");
     if (ticket !== generation) return;
     if (role === "tutor") {
-      screen("Кабинет преподавателя", "Проверяйте ответы, следите за тренировками и открывайте доступ ученикам в Tutor Cabinet.",
-        "Перейти к результатам", cabinet+"trainer/", "Отправьте ученикам ссылку 3-tonn.github.io/infocode/");
+      const path=await rpc("trainer_tutor_path");
+      if (ticket!==generation) return;
+      if (!path) {
+        screen("Банк не подключён","Подключите задания в кабинете преподавателя.","Открыть кабинет",cabinet+"trainer/");
+        return;
+      }
+      el("cabinet").textContent="Результаты учеников ↗";
+      el("cabinet").href=cabinet+"trainer/";
+      await openBank(user,{path,sid:"personal",personal:true});
       return;
     }
     if (role !== "student") return locked();
@@ -77,9 +99,10 @@ async function enter(user) {
   }
 }
 
-async function openBank(user, {sid,path}) {
+async function openBank(user, {sid,path,personal=false}) {
   const ticket = reset(), key = prefix(user, sid);
   const current = () => generation === ticket;
+  el("notice").textContent=personal?"История сохраняется только в этом браузере, отдельно от учеников.":"Преподаватель видит посещения, задания, отправленные ответы и результаты.";
   screen("Загружаем задания", "Подготавливаем условия и рисунки ФИПИ…");
   try {
     const compressed = await download(path+"/bank.gz");
@@ -97,6 +120,14 @@ async function openBank(user, {sid,path}) {
     }
     async function sync() {
       if (!current()) return;
+      if (personal) {
+        status("Личная практика");
+        try {
+          const ownPath=await rpc("trainer_tutor_path");
+          if(current() && path!==ownPath) locked();
+        } catch { status("Личная практика · нет связи"); }
+        return;
+      }
       if (busy) { again=true; return; }
       busy=true;
       try {
@@ -112,6 +143,7 @@ async function openBank(user, {sid,path}) {
       }
     }
     function record(event) {
+      if(personal) return;
       const id = crypto.randomUUID();
       localStorage.setItem(key+"event."+id, JSON.stringify({...event,id,at:new Date()}));
       void sync();
@@ -131,7 +163,8 @@ async function openBank(user, {sid,path}) {
             fileBusy=false;
             status("Не удалось скачать файл. Проверьте подключение.");
           }
-        } else if (data.idle) {
+        } else if (personal) return;
+        else if (data.idle) {
           focus=null;
           void sync();
         } else if (["view","answer","start","finish"].includes(data.kind)) {
@@ -152,14 +185,14 @@ async function openBank(user, {sid,path}) {
     frame.onload = () => {
       if (!current()) return;
       frame.onload=null;
-      frame.contentWindow.postMessage({tasks:bank.tasks,images:bank.images,snapshot},"*",[channel.port2]);
-      status("Синхронизация…");
+      frame.contentWindow.postMessage({tasks:bank.tasks,images:bank.images,snapshot,personal},"*",[channel.port2]);
+      status(personal?"Личная практика":"Синхронизация…");
       try { record({kind:"open"}); } catch { status("Не удалось сохранить посещение."); }
       timer=setInterval(sync,45000);
       window.addEventListener("online",sync);
       document.addEventListener("visibilitychange",sync);
     };
-    frame.src="./engine/index.html";
+    frame.src="./engine/index.html?v=personal1";
     el("welcome").hidden=true;
     el("workspace").hidden=false;
     document.body.classList.add("training");
