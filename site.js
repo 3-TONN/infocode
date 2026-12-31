@@ -192,7 +192,7 @@ async function openBank(user, {sid,path,personal=false}) {
       window.addEventListener("online",sync);
       document.addEventListener("visibilitychange",sync);
     };
-    frame.src="./engine/index.html?v=personal1";
+    frame.src="./engine/index.html?v=untimed1";
     el("welcome").hidden=true;
     el("workspace").hidden=false;
     document.body.classList.add("training");
